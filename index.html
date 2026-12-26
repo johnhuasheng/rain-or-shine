@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>晴雨窗台 · 治愈专注小筑</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-weather="sunny" data-lamp="warm" data-window="cracked" data-focus="idle">
+  <!-- 全屏无缝墙面与桌面延伸底色，保证任意屏幕比例不裁切核心交互物 -->
+  <div class="room-backdrop" aria-hidden="true">
+    <div class="backdrop-wall"></div>
+    <div class="backdrop-desk"></div>
+  </div>
+
+  <!-- 主场景舞台（16:10 安全画幅，所有交互均为场景内实物） -->
+  <main class="stage-wrapper" id="stageWrapper">
+    <div class="stage" id="stage">
+
+      <!-- 1. 窗外远景矢量层（天空、日月、远山、林间小木屋 —— 位于最底层） -->
+      <svg class="outdoor-svg" viewBox="0 0 1440 900" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--sky-top)" />
+            <stop offset="58%" stop-color="var(--sky-mid)" />
+            <stop offset="100%" stop-color="var(--sky-horizon)" />
+          </linearGradient>
+          <linearGradient id="hillFarGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--hill-far-top)" />
+            <stop offset="100%" stop-color="var(--hill-far-bot)" />
+          </linearGradient>
+          <linearGradient id="hillNearGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--hill-near-top)" />
+            <stop offset="100%" stop-color="var(--hill-near-bot)" />
+          </linearGradient>
+          <clipPath id="windowClip">
+            <rect x="290" y="68" width="860" height="456" rx="14" />
+          </clipPath>
+        </defs>
+
+        <g clip-path="url(#windowClip)">
+          <rect x="290" y="68" width="860" height="456" fill="url(#skyGrad)" />
+          <g class="celestial-group">
+            <g class="sun-orb">
+              <circle cx="965" cy="168" r="56" fill="#fff3c4" opacity="0.28" />
+              <circle cx="965" cy="168" r="36" fill="#fff7d6" />
+            </g>
+            <g class="moon-orb">
+              <circle cx="972" cy="162" r="46" fill="#fef3c7" opacity="0.15" />
+              <path d="M982 132 A30 30 0 1 0 1002 184 A24 24 0 1 1 982 132 Z" fill="#fff6cc" />
+            </g>
+          </g>
+          <path d="M270 430 Q430 345 610 398 T960 368 Q1080 355 1170 402 L1170 535 L270 535 Z" fill="url(#hillFarGrad)" />
+          <path d="M270 462 Q460 392 690 438 T1170 422 L1170 535 L270 535 Z" fill="url(#hillNearGrad)" />
+          <g class="distant-cottage" transform="translate(838, 396)">
+            <polygon points="0,20 22,3 44,20" fill="var(--cottage-roof)" />
+            <rect x="6" y="20" width="32" height="22" rx="2" fill="var(--cottage-wall)" />
+            <rect x="17" y="6" width="5" height="9" fill="var(--cottage-roof)" />
+            <rect x="13" y="25" width="7" height="7" rx="1" fill="var(--cottage-window)" class="cottage-window-light" />
+            <rect x="24" y="25" width="7" height="7" rx="1" fill="var(--cottage-window)" class="cottage-window-light" />
+          </g>
+          <g class="outdoor-foliage">
+            <circle cx="335" cy="465" r="78" fill="var(--foliage-back)" />
+            <circle cx="405" cy="488" r="64" fill="var(--foliage-front)" />
+            <circle cx="1115" cy="455" r="85" fill="var(--foliage-back)" />
+            <circle cx="1048" cy="492" r="62" fill="var(--foliage-front)" />
+          </g>
+        </g>
+      </svg>
+
+      <!-- 2. 窗外气候粒子层（云朵 / 雨丝与玻璃水珠 / 繁星与林间萤火虫 —— 位于远山前、室内窗框后！） -->
+      <canvas id="outdoorCanvas" class="outdoor-canvas" width="920" height="500"></canvas>
+
+      <!-- 3. 室内主场景手绘矢量层（墙面、木格窗、风铃、常春藤、小猫与书桌器物） -->
+      <svg class="scene-svg" viewBox="0 0 1440 900" xmlns="http://www.w3.org/2000/svg" aria-label="晴雨窗台治愈书桌场景">
+        <defs>
+          <!-- 室内奶油墙面渐变 -->
+          <linearGradient id="wallGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--wall-light)" />
+            <stop offset="100%" stop-color="var(--wall-shade)" />
+          </linearGradient>
+
+          <!-- 原木窗框与书桌渐变 -->
+          <linearGradient id="woodFrameGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#c9935b" />
+            <stop offset="50%" stop-color="#b07943" />
+            <stop offset="100%" stop-color="#8f5d2f" />
+          </linearGradient>
+          <linearGradient id="woodSillGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#dfb07c" />
+            <stop offset="65%" stop-color="#c38b54" />
+            <stop offset="100%" stop-color="#9a6737" />
+          </linearGradient>
+          <linearGradient id="deskTopGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--desk-top)" />
+            <stop offset="55%" stop-color="var(--desk-mid)" />
+            <stop offset="100%" stop-color="var(--desk-front)" />
+          </linearGradient>
+
+          <!-- 阳光丁达尔斜射光束 -->
+          <linearGradient id="sunbeamGrad" x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="#fff8dc" stop-opacity="0.34" />
+            <stop offset="65%" stop-color="#ffe9a8" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#ffe9a8" stop-opacity="0" />
+          </linearGradient>
+
+          <!-- 黄铜台灯暖光光晕 -->
+          <radialGradient id="lampGlowGrad" cx="38%" cy="42%" r="60%">
+            <stop offset="0%" stop-color="#ffd27d" stop-opacity="0.62" />
+            <stop offset="45%" stop-color="#ffb85c" stop-opacity="0.24" />
+            <stop offset="100%" stop-color="#ff9e3d" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- 蜡烛暖光光晕 -->
+          <radialGradient id="candleGlowGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffd584" stop-opacity="0.58" />
+            <stop offset="55%" stop-color="#ff9d47" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="#ff9d47" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- 黄铜灯罩渐变 -->
+          <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f2cf7e" />
+            <stop offset="45%" stop-color="#d4a24c" />
+            <stop offset="100%" stop-color="#9c6d25" />
+          </linearGradient>
+
+          <!-- 柔和投影滤镜 -->
+          <filter id="softShadow" x="-15%" y="-15%" width="135%" height="140%">
+            <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#3c2412" flood-opacity="0.22" />
+          </filter>
+          <filter id="tinyShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#3c2412" flood-opacity="0.18" />
+          </filter>
+        </defs>
+
+        <!-- ==================== B. 室内墙面与木窗框结构 ==================== -->
+        <!-- 挖空窗户的室内温馨墙面 -->
+        <path fill-rule="evenodd" fill="url(#wallGrad)"
+          d="M0,0 H1440 V900 H0 Z M296,74 H1144 V518 H296 Z" />
+
+        <!-- 墙面微妙装饰：左侧木质小挂架与植物标本画框 -->
+        <g transform="translate(88, 175)" filter="url(#tinyShadow)">
+          <rect x="0" y="0" width="118" height="148" rx="8" fill="#a87442" />
+          <rect x="9" y="9" width="100" height="130" rx="4" fill="#fbf5e8" />
+          <!-- 小蕨类押花画 -->
+          <path d="M58 118 Q56 80 62 36" stroke="#6c8c5e" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          <ellipse cx="49" cy="92" rx="11" ry="5" transform="rotate(-28 49 92)" fill="#7fa06e" />
+          <ellipse cx="69" cy="84" rx="11" ry="5" transform="rotate(26 69 84)" fill="#7fa06e" />
+          <ellipse cx="51" cy="68" rx="10" ry="4.5" transform="rotate(-25 51 68)" fill="#8fae7b" />
+          <ellipse cx="68" cy="61" rx="10" ry="4.5" transform="rotate(24 68 61)" fill="#8fae7b" />
+          <ellipse cx="55" cy="47" rx="8" ry="3.8" transform="rotate(-20 55 47)" fill="#9cb988" />
+        </g>
+
+        <!-- 右侧墙面：日历布艺小挂旗 -->
+        <g transform="translate(1228, 168)" filter="url(#tinyShadow)">
+          <line x1="-6" y1="6" x2="118" y2="6" stroke="#8f5d2f" stroke-width="5" stroke-linecap="round" />
+          <path d="M8,6 H104 V136 L56,116 L8,136 Z" fill="#f7eedb" stroke="#dccab0" stroke-width="1.5" />
+          <circle cx="56" cy="48" r="16" fill="#e9b872" opacity="0.55" />
+          <path d="M36 78 Q56 64 76 78" stroke="#8a9a6e" stroke-width="3" fill="none" stroke-linecap="round" />
+          <text x="56" y="102" text-anchor="middle" fill="#8c6d53" font-size="12" font-family="Georgia, serif" letter-spacing="2">SLOW DAY</text>
+        </g>
+
+        <!-- 原木大窗外框 -->
+        <g id="windowFrameGroup">
+          <rect x="276" y="54" width="888" height="478" rx="16" fill="none" stroke="url(#woodFrameGrad)" stroke-width="26" filter="url(#softShadow)" />
+          <!-- 中央竖向窗棂 -->
+          <rect x="711" y="62" width="18" height="462" fill="url(#woodFrameGrad)" />
+
+          <!-- 左扇固定木格窗 -->
+          <g class="window-sash-left">
+            <rect x="294" y="72" width="417" height="446" fill="none" stroke="#b9824b" stroke-width="10" />
+            <line x1="294" y1="295" x2="711" y2="295" stroke="#b9824b" stroke-width="8" />
+            <!-- 玻璃微反光 -->
+            <polygon points="315,90 365,90 320,210 298,210" fill="#ffffff" opacity="0.09" />
+          </g>
+
+          <!-- 【实物交互 1：右扇可推拉木格窗 —— 控制自然环境音大小与微风】 -->
+          <g id="objWindowSash" class="interactive-obj window-sash-right" tabindex="0" role="button" aria-label="推拉木格窗调节窗外风声雨声">
+            <!-- 透明大点击热区，确保极易点击 -->
+            <rect x="728" y="72" width="418" height="446" fill="transparent" />
+            <g class="sash-movable">
+              <!-- 玻璃淡淡光泽 -->
+              <rect x="730" y="74" width="412" height="442" fill="#ffffff" fill-opacity="0.04" stroke="#be8750" stroke-width="12" />
+              <line x1="730" y1="295" x2="1142" y2="295" stroke="#be8750" stroke-width="8" />
+              <polygon points="765,92 825,92 770,240 742,240" fill="#ffffff" opacity="0.11" />
+              <!-- 黄铜窗锁把手 -->
+              <g transform="translate(744, 276)">
+                <rect x="0" y="0" width="10" height="38" rx="4" fill="url(#brassGrad)" />
+                <path d="M5,18 L22,24" stroke="url(#brassGrad)" stroke-width="5" stroke-linecap="round" />
+                <circle cx="22" cy="24" r="4.5" fill="#f3d285" />
+              </g>
+            </g>
+          </g>
+
+          <!-- 窗顶垂落的常春藤绿植（随开窗微风轻轻摆动） -->
+          <g class="hanging-ivy" pointer-events="none">
+            <path d="M322,68 Q336,125 320,182 Q312,218 328,252" stroke="#537a4a" stroke-width="3.2" fill="none" stroke-linecap="round" />
+            <ellipse cx="334" cy="96" rx="13" ry="7" transform="rotate(24 334 96)" fill="#6d995c" />
+            <ellipse cx="315" cy="122" rx="14" ry="7.5" transform="rotate(-28 315 122)" fill="#7eab69" />
+            <ellipse cx="333" cy="152" rx="13" ry="7" transform="rotate(20 333 152)" fill="#669156" />
+            <ellipse cx="313" cy="186" rx="12" ry="6.5" transform="rotate(-22 313 186)" fill="#84b26f" />
+            <ellipse cx="329" cy="222" rx="11" ry="6" transform="rotate(18 329 222)" fill="#74a162" />
+            <circle cx="328" cy="252" r="5" fill="#8ebc77" />
+
+            <path d="M376,68 Q388,108 374,154" stroke="#537a4a" stroke-width="2.6" fill="none" stroke-linecap="round" />
+            <ellipse cx="386" cy="94" rx="11" ry="6" transform="rotate(25 386 94)" fill="#7eab69" />
+            <ellipse cx="369" cy="126" rx="11" ry="6" transform="rotate(-25 369 126)" fill="#6d995c" />
+          </g>
+
+          <!-- 【实物交互 2：窗檐玻璃晴雨风铃 —— 点击切换 晴昼 / 微雨黄昏 / 萤火星夜】 -->
+          <g id="objWindChime" class="interactive-obj wind-chime" transform="translate(1078, 66)" tabindex="0" role="button" aria-label="轻触晴雨风铃切换时辰与天气">
+            <!-- 点击热区 -->
+            <rect x="-38" y="0" width="76" height="175" fill="transparent" />
+            <g class="chime-swing">
+              <!-- 悬挂细麻绳 -->
+              <line x1="0" y1="0" x2="0" y2="34" stroke="#7c5634" stroke-width="2" />
+              <!-- 木质小顶盖 -->
+              <ellipse cx="0" cy="36" rx="12" ry="5" fill="#b07943" />
+              <!-- 半透明玻璃风铃罩（晴天娃娃感圆润玻璃罩） -->
+              <path d="M-22,64 C-22,40 22,40 22,64 C22,72 16,76 0,76 C-16,76 -22,72 -22,64 Z"
+                fill="#dff4f8" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.85" stroke-width="2" />
+              <!-- 风铃罩上的手绘小云朵与星点 -->
+              <circle cx="-6" cy="57" r="4.5" fill="#ffffff" opacity="0.85" />
+              <circle cx="2" cy="55" r="5.5" fill="#ffffff" opacity="0.85" />
+              <circle cx="8" cy="58" r="4" fill="#ffffff" opacity="0.85" />
+              <!-- 垂下的彩绘短册纸签（随天气变色题字） -->
+              <line x1="0" y1="68" x2="0" y2="96" stroke="#8a6443" stroke-width="1.6" />
+              <circle cx="0" cy="79" r="4" fill="#eab66a" />
+              <g class="chime-tag">
+                <rect x="-12" y="96" width="24" height="58" rx="3" fill="var(--chime-tag-bg)" stroke="#d9c3a3" stroke-width="1.2" filter="url(#tinyShadow)" />
+                <circle cx="0" cy="112" r="5" fill="var(--chime-tag-dot)" />
+                <line x1="0" y1="123" x2="0" y2="144" stroke="#9b7e63" stroke-width="1.5" stroke-linecap="round" />
+              </g>
+            </g>
+          </g>
+
+          <!-- 厚实原木窗台板 -->
+          <rect x="252" y="516" width="936" height="32" rx="9" fill="url(#woodSillGrad)" filter="url(#softShadow)" />
+        </g>
+
+        <!-- 阳光斜射光束（仅晴天午后柔和显现） -->
+        <polygon class="sunbeam-layer" points="310,80 1060,80 1360,900 480,900" fill="url(#sunbeamGrad)" pointer-events="none" />
+
+        <!-- ==================== C. 窗台打盹橘白小猫（实物交互 3） ==================== -->
+        <g id="objCat" class="interactive-obj sleeping-cat" transform="translate(560, 488)" tabindex="0" role="button" aria-label="摸一摸打盹的小猫开启呼噜声">
+          <!-- 格纹软布坐垫 -->
+          <ellipse cx="78" cy="42" rx="88" ry="18" fill="#d98a6c" filter="url(#tinyShadow)" />
+          <ellipse cx="78" cy="39" rx="82" ry="14" fill="#ecc0a8" />
+          <path d="M18,39 H138 M42,28 L34,50 M78,26 L78,52 M114,28 L122,50" stroke="#d49579" stroke-width="1.6" opacity="0.55" />
+
+          <!-- 小猫尾巴（悠闲轻摆） -->
+          <path class="cat-tail" d="M138,34 C168,34 182,16 170,6 C162,0 151,10 156,20"
+            stroke="#e59a54" stroke-width="12" stroke-linecap="round" fill="none" />
+          <path class="cat-tail" d="M168,14 C174,8 168,3 162,7"
+            stroke="#fff7eb" stroke-width="10" stroke-linecap="round" fill="none" />
+
+          <!-- 小猫呼吸起伏的身体 -->
+          <g class="cat-body-breathe">
+            <ellipse cx="82" cy="24" rx="54" ry="26" fill="#eba35e" />
+            <!-- 橘猫温暖虎斑纹 -->
+            <path d="M68,2 Q73,14 70,22 M86,0 Q90,13 87,22 M104,4 Q107,15 103,23" stroke="#cf7f38" stroke-width="4.5" stroke-linecap="round" fill="none" opacity="0.65" />
+            <!-- 奶白色肚皮与小爪子 -->
+            <ellipse cx="72" cy="36" rx="34" ry="10" fill="#fff8ee" />
+            <ellipse cx="32" cy="38" rx="11" ry="7" fill="#fff8ee" />
+            <ellipse cx="50" cy="40" rx="11" ry="7" fill="#fff8ee" />
+          </g>
+
+          <!-- 小猫脑袋与耳朵 -->
+          <g class="cat-head-group">
+            <!-- 左耳 -->
+            <polygon class="cat-ear-left" points="16,8 22,-14 38,2" fill="#e59a54" />
+            <polygon points="19,6 23,-8 34,2" fill="#f4b6b0" />
+            <!-- 右耳 -->
+            <polygon class="cat-ear-right" points="44,2 58,-15 62,9" fill="#e59a54" />
+            <polygon points="47,3 56,-9 59,7" fill="#f4b6b0" />
+            <!-- 圆脑袋 -->
+            <ellipse cx="39" cy="20" rx="28" ry="22" fill="#eba35e" />
+            <!-- 奶白小脸颊 -->
+            <path d="M16,24 Q39,14 62,24 Q58,41 39,41 Q20,41 16,24 Z" fill="#fff8ee" />
+            <!-- 额头小M纹 -->
+            <path d="M31,5 L35,11 L39,6 L43,11 L47,5" stroke="#cf7f38" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- 睡眼弯弯 -->
+            <path class="cat-eye" d="M23,21 Q29,26 34,21" stroke="#5b3e2b" stroke-width="2.3" fill="none" stroke-linecap="round" />
+            <path class="cat-eye" d="M44,21 Q49,26 55,21" stroke="#5b3e2b" stroke-width="2.3" fill="none" stroke-linecap="round" />
+            <!-- 粉色小鼻子与微笑嘴 -->
+            <polygon points="36,26 42,26 39,30" fill="#f08c86" />
+            <path d="M34,32 Q39,35 39,30 Q39,35 44,32" stroke="#6e4b35" stroke-width="1.8" fill="none" stroke-linecap="round" />
+            <!-- 红扑扑小腮红 -->
+            <ellipse cx="21" cy="27" rx="5" ry="3" fill="#f59d96" opacity="0.45" />
+            <ellipse cx="57" cy="27" rx="5" ry="3" fill="#f59d96" opacity="0.45" />
+            <!-- 小胡须 -->
+            <path d="M15,25 L3,23 M15,29 L2,30 M63,25 L75,23 M63,29 L76,30" stroke="#9d7b64" stroke-width="1.3" stroke-linecap="round" opacity="0.7" />
+          </g>
+
+          <!-- 呼噜状态漂浮的小音符/小爱心 -->
+          <g class="cat-purr-notes" pointer-events="none">
+            <text x="12" y="-18" class="purr-float p1">♥</text>
+            <text x="42" y="-28" class="purr-float p2">♪</text>
+            <text x="72" y="-16" class="purr-float p3">zZ</text>
+          </g>
+        </g>
+
+        <!-- ==================== D. 宽大蜂蜜原木书桌面 ==================== -->
+        <g class="desk-surface">
+          <!-- 桌面立体透视梯形 -->
+          <polygon points="0,582 1440,582 1440,900 0,900" fill="url(#deskTopGrad)" />
+          <!-- 桌面后沿温润导角高光 -->
+          <line x1="0" y1="583" x2="1440" y2="583" stroke="#f5d5a8" stroke-width="3" opacity="0.45" />
+          <!-- 自然木纹细节 -->
+          <path d="M80,655 Q360,642 680,658 M820,720 Q1120,706 1380,724 M150,825 Q540,810 960,828"
+            stroke="#8c5828" stroke-width="2" fill="none" opacity="0.14" stroke-linecap="round" />
+        </g>
+
+        <!-- 台灯桌面暖光投射圈 -->
+        <ellipse class="lamp-glow-pool" cx="320" cy="690" rx="440" ry="220" fill="url(#lampGlowGrad)" pointer-events="none" />
+
+        <!-- 蜡烛桌面柔光圈 -->
+        <circle class="candle-glow-pool" cx="1128" cy="616" r="165" fill="url(#candleGlowGrad)" pointer-events="none" />
+
+        <!-- ==================== E. 复古木质小收音机（实物交互 4：音乐频道与音量拨轮） ==================== -->
+        <g id="radioGroup" transform="translate(335, 514)" filter="url(#softShadow)">
+          <!-- 圆润胡桃木机身 -->
+          <rect x="0" y="0" width="166" height="104" rx="18" fill="#8b542f" />
+          <rect x="6" y="6" width="154" height="92" rx="14" fill="#ab6e41" />
+          <!-- 顶部便携小皮提手 -->
+          <path d="M54,0 Q83,-16 112,0" stroke="#6c3d1e" stroke-width="6" fill="none" stroke-linecap="round" />
+
+          <!-- 左侧编织音响网罩 -->
+          <rect x="16" y="18" width="76" height="68" rx="10" fill="#e8d6b9" stroke="#7d4c29" stroke-width="2" />
+          <path d="M24,30 H84 M24,42 H84 M24,54 H84 M24,66 H84 M24,76 H84" stroke="#c5ae8c" stroke-width="2" stroke-linecap="round" />
+          <!-- 播放时跳动的微光音符 -->
+          <g class="radio-notes" pointer-events="none">
+            <text x="26" y="-8" class="music-float m1">♪</text>
+            <text x="64" y="-18" class="music-float m2">♫</text>
+          </g>
+
+          <!-- 右上琥珀色发光调频窗 -->
+          <rect x="102" y="18" width="48" height="24" rx="5" class="radio-dial-window" fill="#4a3728" stroke="#6b4223" stroke-width="1.8" />
+          <line x1="108" y1="30" x2="144" y2="30" stroke="#d8be98" stroke-width="1.2" opacity="0.6" />
+          <line id="radioNeedle" x1="112" y1="21" x2="112" y2="39" stroke="#ff7a45" stroke-width="2.4" stroke-linecap="round" />
+
+          <!-- 主调频大旋钮（点击切换频道） -->
+          <g id="objRadioDial" class="interactive-obj" transform="translate(116, 66)" tabindex="0" role="button" aria-label="拧动收音机旋钮切换治愈电台频道">
+            <circle cx="0" cy="0" r="22" fill="transparent" />
+            <circle cx="0" cy="0" r="15" fill="#5a351c" />
+            <circle cx="0" cy="0" r="12" fill="url(#brassGrad)" />
+            <g id="radioKnobIndicator">
+              <line x1="0" y1="-2" x2="0" y2="-10" stroke="#4a2c14" stroke-width="2.6" stroke-linecap="round" />
+            </g>
+          </g>
+
+          <!-- 右下音量小拨轮（点击切换轻柔/适中/饱满三档） -->
+          <g id="objRadioVol" class="interactive-obj" transform="translate(147, 68)" tabindex="0" role="button" aria-label="拨动收音机音量齿轮">
+            <circle cx="0" cy="0" r="14" fill="transparent" />
+            <circle cx="0" cy="0" r="8.5" fill="#5a351c" />
+            <circle cx="0" cy="0" r="6.5" fill="#dfbe78" />
+            <line id="radioVolTick" x1="0" y1="0" x2="0" y2="-5" stroke="#4a2c14" stroke-width="2" stroke-linecap="round" />
+          </g>
+        </g>
+
+        <!-- ==================== F. 黄铜绿罩拉绳台灯（实物交互 5：拉绳调光） ==================== -->
+        <g id="lampGroup" transform="translate(132, 336)">
+          <!-- 台灯底座 -->
+          <ellipse cx="64" cy="306" rx="54" ry="18" fill="#7c531b" filter="url(#softShadow)" />
+          <ellipse cx="64" cy="301" rx="48" ry="14" fill="url(#brassGrad)" />
+          <!-- 弯曲黄铜灯杆 -->
+          <path d="M64,298 C54,220 56,120 96,68 C114,46 138,48 148,66"
+            stroke="url(#brassGrad)" stroke-width="11" fill="none" stroke-linecap="round" />
+
+          <!-- 【可拉动的带木珠黄铜拉绳】 -->
+          <g id="objLampCord" class="interactive-obj lamp-cord-group" transform="translate(122, 102)" tabindex="0" role="button" aria-label="轻拉台灯拉绳切换灯光亮度">
+            <!-- 充足热区方便点击 -->
+            <rect x="-24" y="-8" width="48" height="106" fill="transparent" />
+            <g class="cord-pull-anim">
+              <line x1="0" y1="0" x2="0" y2="62" stroke="#d9b25f" stroke-width="2.5" stroke-dasharray="3 2" />
+              <ellipse cx="0" cy="68" rx="6.5" ry="9" fill="#c98042" stroke="#7d481d" stroke-width="1.5" />
+              <circle cx="-2" cy="65" r="2" fill="#f3c596" opacity="0.7" />
+            </g>
+          </g>
+
+          <!-- 灯泡暖光核 -->
+          <ellipse class="lamp-bulb-glow" cx="152" cy="108" rx="32" ry="18" fill="#ffe699" />
+
+          <!-- 复古祖母绿玻璃灯罩（银行家灯/治愈书房灯） -->
+          <path class="lamp-shade" d="M98,104 C104,64 196,64 206,104 L216,114 C180,122 124,122 90,114 Z"
+            fill="var(--lamp-shade-color)" stroke="#d9b25f" stroke-width="3" filter="url(#tinyShadow)" />
+          <!-- 灯罩玻璃高光弧线 -->
+          <path d="M118,82 Q152,72 184,82" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.32" />
+        </g>
+
+        <!-- ==================== G. 水培生长小花瓶（随泡茶专注进度实时抽芽开花） ==================== -->
+        <g id="budVaseGroup" transform="translate(766, 488)" filter="url(#softShadow)">
+          <!-- 水培植物根茎与生长枝叶（由专注进度 0~100% 驱动生长） -->
+          <g id="plantGrowthGroup">
+            <!-- 水中细根 -->
+            <path d="M36,96 Q31,114 35,128 M36,98 Q42,115 39,126" stroke="#8aa373" stroke-width="1.8" fill="none" opacity="0.75" />
+            <!-- 主茎 -->
+            <path id="plantStem" d="M36,96 Q33,62 38,24" stroke="#5e8c49" stroke-width="3.8" fill="none" stroke-linecap="round" />
+            <!-- 第一对嫩叶（进度 > 15% 舒展） -->
+            <g id="leafPair1" class="plant-stage is-grown" transform="translate(35, 68)">
+              <path d="M0,0 C-18,-6 -24,-20 -8,-22 C2,-23 4,-8 0,0 Z" fill="#77a85c" />
+              <path d="M2,-4 C18,-10 24,-24 8,-25 C-2,-26 -2,-10 2,-4 Z" fill="#86b86a" />
+            </g>
+            <!-- 第二对叶片（进度 > 45% 舒展） -->
+            <g id="leafPair2" class="plant-stage" transform="translate(36, 44)">
+              <path d="M0,0 C-16,-8 -20,-22 -6,-23 C3,-23 4,-8 0,0 Z" fill="#84b668" />
+              <path d="M2,-3 C17,-10 21,-23 7,-24 C-2,-24 -2,-9 2,-3 Z" fill="#93c476" />
+            </g>
+            <!-- 顶部治愈小雏菊花苞与盛放花朵（进度 > 75% 含苞，100% 绽放） -->
+            <g id="flowerBloom" class="plant-stage" transform="translate(38, 20)">
+              <g class="petals">
+                <ellipse cx="0" cy="-11" rx="5" ry="9" fill="#fff9eb" />
+                <ellipse cx="0" cy="11" rx="5" ry="9" fill="#fff9eb" />
+                <ellipse cx="-11" cy="0" rx="9" ry="5" fill="#fff9eb" />
+                <ellipse cx="11" cy="0" rx="9" ry="5" fill="#fff9eb" />
+                <ellipse cx="-8" cy="-8" rx="6" ry="8" transform="rotate(-45 -8 -8)" fill="#fffdf6" />
+                <ellipse cx="8" cy="-8" rx="6" ry="8" transform="rotate(45 8 -8)" fill="#fffdf6" />
+                <ellipse cx="-8" cy="8" rx="6" ry="8" transform="rotate(45 -8 8)" fill="#fffdf6" />
+                <ellipse cx="8" cy="8" rx="6" ry="8" transform="rotate(-45 8 8)" fill="#fffdf6" />
+                <circle cx="0" cy="0" r="6.5" fill="#f4be49" />
+              </g>
+            </g>
+          </g>
+
+          <!-- 圆润透明玻璃花瓶与清水 -->
+          <path d="M24,78 L28,96 C12,106 10,136 36,136 C62,136 60,106 44,96 L48,78 Z"
+            fill="#d9f1f4" fill-opacity="0.52" stroke="#ffffff" stroke-opacity="0.8" stroke-width="2" />
+          <!-- 瓶中水位 -->
+          <path d="M16,112 Q36,116 56,112 C57,128 50,135 36,135 C22,135 15,128 16,112 Z"
+            fill="#9bd6de" fill-opacity="0.45" />
+          <ellipse cx="36" cy="78" rx="12" ry="3.5" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.85" />
+          <path d="M21,106 Q18,120 25,129" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.65" />
+        </g>
+
+        <!-- ==================== H. 泡茶专注仪式组（实物交互 6：粗陶茶杯 + 原木发条计时器） ==================== -->
+        <!-- 1. 手作粗陶马克杯（点击开始 / 暂停泡茶专注） -->
+        <g id="objTeaMug" class="interactive-obj tea-mug-group" transform="translate(835, 578)" tabindex="0" role="button" aria-label="点击热茶杯开始或暂停专注泡茶">
+          <!-- 点击热区 -->
+          <rect x="8" y="-26" width="128" height="142" fill="transparent" />
+          <!-- 手工软木杯垫 -->
+          <ellipse cx="70" cy="100" rx="60" ry="18" fill="#b9824f" filter="url(#tinyShadow)" />
+          <ellipse cx="70" cy="97" rx="56" ry="15" fill="#CFA06E" />
+
+          <!-- 杯耳 -->
+          <path d="M110,48 C134,48 134,84 108,84" stroke="#efe4d2" stroke-width="10" fill="none" stroke-linecap="round" />
+          <path d="M110,48 C130,48 130,84 108,84" stroke="#dfd0b8" stroke-width="4" fill="none" stroke-linecap="round" />
+
+          <!-- 粗陶杯身 -->
+          <path d="M24,42 C24,96 34,102 70,102 C106,102 116,96 116,42 Z" fill="#f3eadb" filter="url(#softShadow)" />
+          <!-- 杯身手绘草叶釉纹 -->
+          <path d="M40,74 Q70,82 100,74" stroke="#8ea477" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7" />
+          <circle cx="55" cy="70" r="3" fill="#d99b52" opacity="0.75" />
+          <circle cx="85" cy="70" r="3" fill="#d99b52" opacity="0.75" />
+
+          <!-- 杯口内壁与茶汤表面 -->
+          <ellipse cx="70" cy="42" rx="46" ry="16" fill="#dfd3c0" />
+          <ellipse id="teaLiquid" cx="70" cy="45" rx="40" ry="12.5" fill="#c9843b" />
+          <!-- 茶汤高光涟漪 -->
+          <ellipse class="tea-ripple" cx="70" cy="45" rx="22" ry="6" fill="none" stroke="#ffe7bd" stroke-width="1.5" opacity="0.55" />
+          <!-- 茶包小棉线与纸标 -->
+          <path d="M48,46 Q40,56 42,72" stroke="#8c6d53" stroke-width="1.6" fill="none" />
+          <rect x="35" y="70" width="14" height="16" rx="2" fill="#e8b86d" stroke="#b5833d" stroke-width="1" />
+
+          <!-- 袅袅升腾的茶香蒸汽（专注进行中更旺盛） -->
+          <g class="tea-steam" pointer-events="none">
+            <path class="steam-wisp s1" d="M54,28 C46,12 64,-4 54,-22" stroke="#ffffff" stroke-width="3.5" fill="none" stroke-linecap="round" />
+            <path class="steam-wisp s2" d="M72,24 C82,6 62,-12 74,-30" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" />
+            <path class="steam-wisp s3" d="M88,28 C96,12 80,-2 90,-18" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" />
+          </g>
+
+          <!-- 杯身上方温柔微小的剩余泡茶光阴刻字（仅专注/悬停时轻柔浮现，像热气里的字迹） -->
+          <text id="mugTimeWhisper" x="70" y="72" text-anchor="middle" class="mug-time-text">25:00</text>
+        </g>
+
+        <!-- 2. 原木圆润发条计时器（点击拨动茶歇时长：15m / 25m / 45m / 1m 体验） -->
+        <g id="objTeaTimer" class="interactive-obj tea-timer-group" transform="translate(996, 616)" tabindex="0" role="button" aria-label="拨动原木发条选择泡茶专注时长">
+          <circle cx="42" cy="42" r="46" fill="transparent" />
+          <!-- 木质球形底座 -->
+          <ellipse cx="42" cy="76" rx="34" ry="10" fill="#5e3a1c" opacity="0.28" />
+          <circle cx="42" cy="42" r="36" fill="#c78c52" filter="url(#tinyShadow)" />
+          <circle cx="42" cy="40" r="31" fill="#f9f1e2" stroke="#9e6936" stroke-width="2.5" />
+          <!-- 表盘极简刻度点 -->
+          <circle cx="42" cy="15" r="2.2" fill="#8c6239" />
+          <circle cx="67" cy="40" r="2.2" fill="#8c6239" />
+          <circle cx="42" cy="65" r="2.2" fill="#8c6239" />
+          <circle cx="17" cy="40" r="2.2" fill="#8c6239" />
+          <!-- 旋转发条指针（随剩余时间比例真实回旋） -->
+          <g id="timerDialHand" transform="translate(42, 40) rotate(150)">
+            <line x1="0" y1="5" x2="0" y2="-21" stroke="#b85d3b" stroke-width="3.5" stroke-linecap="round" />
+            <circle cx="0" cy="0" r="5" fill="url(#brassGrad)" />
+          </g>
+          <!-- 顶部黄铜小铃铛耳朵 -->
+          <path d="M20,10 A10,8 0 0,1 34,6" stroke="url(#brassGrad)" stroke-width="4" fill="none" stroke-linecap="round" />
+          <path d="M50,6 A10,8 0 0,1 64,10" stroke="url(#brassGrad)" stroke-width="4" fill="none" stroke-linecap="round" />
+          <text id="timerPresetLabel" x="42" y="56" text-anchor="middle" fill="#8c6239" font-size="10.5" font-weight="600">25m</text>
+        </g>
+
+        <!-- ==================== I. 木芯香薰蜡烛罐（实物交互 7：点燃木芯篝火噼啪声） ==================== -->
+        <g id="objCandle" class="interactive-obj candle-group" transform="translate(1094, 558)" tabindex="0" role="button" aria-label="点燃或吹灭木芯香薰蜡烛（篝火白噪音）">
+          <rect x="-10" y="-26" width="88" height="122" fill="transparent" />
+          <!-- 琥珀色玻璃蜡烛罐 -->
+          <ellipse cx="34" cy="84" rx="30" ry="9" fill="#5a3214" opacity="0.3" />
+          <rect x="8" y="28" width="52" height="56" rx="12" fill="#c9722c" fill-opacity="0.82" stroke="#f2b976" stroke-width="1.8" filter="url(#tinyShadow)" />
+          <!-- 奶白大豆蜡层 -->
+          <rect x="11" y="42" width="46" height="39" rx="8" fill="#f7ebd4" opacity="0.88" />
+          <!-- 牛皮纸小标贴 -->
+          <rect x="18" y="52" width="32" height="20" rx="2" fill="#ebd6b5" stroke="#bfa074" stroke-width="1" />
+          <line x1="23" y1="60" x2="45" y2="60" stroke="#8d6b46" stroke-width="1.4" />
+          <line x1="26" y1="65" x2="42" y2="65" stroke="#8d6b46" stroke-width="1.2" />
+          <!-- 小木片烛芯 -->
+          <rect x="32" y="22" width="4" height="12" rx="1" fill="#4a2e1b" />
+
+          <!-- 摇曳的暖橘火苗（点燃时显现） -->
+          <g class="candle-flame-group">
+            <path class="flame-outer" d="M34,0 C44,12 43,25 34,26 C25,25 24,12 34,0 Z" fill="#ff9d3b" />
+            <path class="flame-inner" d="M34,8 C39,15 38,23 34,24 C30,23 29,15 34,8 Z" fill="#fff3b0" />
+          </g>
+
+          <!-- 吹灭时升起的一缕治愈青烟 -->
+          <path id="candleSmoke" class="candle-smoke" d="M34,20 C26,8 42,-4 32,-18" stroke="#e8dfd3" stroke-width="2.5" fill="none" stroke-linecap="round" />
+        </g>
+
+        <!-- ==================== J. 桌角复古铁皮收集盒（实物交互 8：收藏每一次泡茶押花书签） ==================== -->
+        <g id="objTinBox" class="interactive-obj tin-box-group" transform="translate(1158, 694)" tabindex="0" role="button" aria-label="打开复古铁皮盒查看专注押花书签收藏">
+          <!-- 铁皮盒立体机身 -->
+          <polygon points="10,48 188,28 224,84 44,108" fill="#567d72" filter="url(#softShadow)" />
+          <polygon points="10,48 44,108 44,134 10,74" fill="#42635a" />
+          <polygon points="44,108 224,84 224,110 44,134" fill="#37544c" />
+          <!-- 铁盒奶油镶边盒盖 -->
+          <polygon class="tin-lid" points="6,42 188,22 228,80 42,104" fill="#6b9689" stroke="#e8d6b3" stroke-width="2.5" />
+          <!-- 盒盖手绘小花环图案 -->
+          <ellipse cx="116" cy="62" rx="46" ry="22" transform="rotate(-7 116 62)" fill="#f8efe0" stroke="#d9b779" stroke-width="1.8" />
+          <circle cx="98" cy="60" r="4.5" fill="#e59872" />
+          <circle cx="116" cy="54" r="5" fill="#eab85c" />
+          <circle cx="133" cy="61" r="4.5" fill="#89ad76" />
+          <text x="116" y="72" text-anchor="middle" fill="#6b5642" font-size="10.5" font-weight="600" transform="rotate(-7 116 72)">茶签收藏盒</text>
+          <!-- 已收集数量小徽章 -->
+          <g transform="translate(184, 34)">
+            <circle cx="0" cy="0" r="13" fill="#e58f65" stroke="#fff7eb" stroke-width="2" />
+            <text id="tinCountBadge" x="0" y="4" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">0</text>
+          </g>
+        </g>
+
+        <!-- ==================== K. 桌面摊开的手帐本底座与钢笔（上方叠放真实可书写纸页） ==================== -->
+        <g class="notebook-svg-base" transform="translate(242, 660)" filter="url(#softShadow)">
+          <!-- 深棕皮质手帐封皮 -->
+          <rect x="0" y="0" width="540" height="216" rx="13" fill="#7a4e32" />
+          <!-- 左右摊开米白道林纸页 -->
+          <path d="M12,10 H266 Q270,10 270,16 V202 Q270,206 266,206 H12 Q8,206 8,202 V14 Q8,10 12,10 Z" fill="#fcf6e9" />
+          <path d="M274,10 H528 Q532,10 532,14 V202 Q532,206 528,206 H274 Q270,206 270,202 V16 Q270,10 274,10 Z" fill="#faf3e3" />
+          <!-- 书脊阴影与红色丝带书签 -->
+          <line x1="270" y1="10" x2="270" y2="206" stroke="#d8cbb5" stroke-width="3" />
+          <path d="M270,204 Q274,224 260,235 L269,231 L276,237 Q282,222 272,204 Z" fill="#c96453" />
+          <!-- 旁边斜放的一支复古黄铜墨水钢笔 -->
+          <g transform="translate(556, 48) rotate(14)">
+            <rect x="0" y="0" width="12" height="128" rx="5" fill="#466358" filter="url(#tinyShadow)" />
+            <rect x="0" y="54" width="12" height="8" fill="url(#brassGrad)" />
+            <path d="M12,14 L16,18 V52" stroke="url(#brassGrad)" stroke-width="2.5" fill="none" stroke-linecap="round" />
+            <polygon points="2,128 10,128 6,144" fill="url(#brassGrad)" />
+            <line x1="6" y1="134" x2="6" y2="144" stroke="#4a2c14" stroke-width="1.2" />
+          </g>
+        </g>
+      </svg>
+
+      <!-- 3. 室内漂浮暖光微尘画布（台灯与阳光中的治愈空气感） -->
+      <canvas id="indoorDustCanvas" class="indoor-dust-canvas" width="1440" height="900"></canvas>
+
+      <!-- 4. 直接嵌在桌面摊开手帐纸页上的真实可书写区域（零悬浮弹窗感！） -->
+      <section class="desk-notebook" aria-label="桌面手帐本">
+        <!-- 左页：今日慢时光状态与一句温柔提示 -->
+        <div class="notebook-page page-left">
+          <div class="notebook-date" id="notebookDate">12月3日 · 晴昼午后</div>
+          <div class="tea-ritual-card" id="teaRitualStatus">
+            <div class="tea-ritual-header">
+              <span class="tea-badge" id="currentTeaName">桂花乌龙 · 25m</span>
+              <button type="button" class="paper-action-link" id="btnToggleFocus">泡一壶茶</button>
+            </div>
+            <p class="tea-whisper" id="teaWhisperText">
+              选一件小事，点一点茶杯或这里，水培小枝会陪你慢慢发芽开花。
+            </p>
+            <div class="tea-progress-line" aria-hidden="true">
+              <span id="teaProgressFill" style="width: 0%"></span>
+            </div>
+          </div>
+          <div class="ambient-summary" id="ambientSummary">
+            <span>台灯：柔和暖光</span>
+            <span>木窗：微开一缝</span>
+            <span>电台：静谧</span>
+          </div>
+        </div>
+
+        <!-- 右页：直接在方格纸上写下今天的小事 -->
+        <div class="notebook-page page-right">
+          <div class="page-right-title">今日手边小事 <span class="subtle-hint">（点圆圈完成，点文字设为当前陪伴）</span></div>
+          <ul class="todo-paper-list" id="todoList"></ul>
+          <form class="todo-paper-form" id="todoForm" autocomplete="off">
+            <input
+              type="text"
+              id="todoInput"
+              maxlength="28"
+              placeholder="写下一件不着急的小事，回车落笔…"
+              aria-label="添加手边小事"
+            />
+          </form>
+        </div>
+      </section>
+
+      <!-- 5. 极轻柔的纸签悬浮提示（仅鼠标指到桌上物品时浮现，告诉用户当前实物状态） -->
+      <div id="paperTooltip" class="paper-tooltip" role="status" aria-live="polite"></div>
+
+      <!-- 6. 窗角极小巧的黄铜图钉：新手物品指引开关（避免破坏画面，需要时轻点查看所有可触碰物品） -->
+      <button type="button" id="btnGuidePins" class="guide-pin-toggle" title="显示或隐藏桌面可互动实物小标">
+        ✦ 触碰指引
+      </button>
+
+      <!-- 首次进入时温柔呼吸的实物指引点（互动后可随时收起） -->
+      <div id="guideOverlay" class="guide-overlay is-visible" aria-hidden="true">
+        <span class="guide-tag" style="left: 17.5%; top: 49%">拉绳调暖光</span>
+        <span class="guide-tag" style="left: 31%; top: 55%">拧旋钮听曲</span>
+        <span class="guide-tag" style="left: 44%; top: 52%">摸摸小猫</span>
+        <span class="guide-tag" style="left: 62.5%; top: 62%">点茶杯开始专注</span>
+        <span class="guide-tag" style="left: 72%; top: 67%">拨发条定时</span>
+        <span class="guide-tag" style="left: 78%; top: 59%">点木芯蜡烛</span>
+        <span class="guide-tag" style="left: 61%; top: 32%">推木窗听风雨</span>
+        <span class="guide-tag" style="left: 74.8%; top: 21%">碰风铃换昼夜</span>
+      </div>
+
+      <!-- 7. 泡完一壶茶时轻轻飘落的「今日茶签」纪念小卡片 -->
+      <div id="teaCompleteCard" class="tea-complete-modal" hidden>
+        <div class="pressed-flower-card">
+          <div class="card-stamp">一盏茶毕 · 花开一朵</div>
+          <div class="card-flower-art" aria-hidden="true">✿</div>
+          <h3 id="completeTitle">桂花乌龙 · 25 分钟</h3>
+          <p class="card-task-done" id="completeTaskLine">陪伴事项：整理思绪与笔记</p>
+          <p class="card-poem" id="completePoem">“茶烟轻扬，窗外的风替你记下了这段安静的时光。”</p>
+          <button type="button" id="btnCollectCard" class="collect-btn">收进桌角铁皮盒</button>
+        </div>
+      </div>
+
+      <!-- 8. 打开复古铁皮盒看到的押花茶签收藏册 -->
+      <div id="tinBoxModal" class="tin-modal" hidden>
+        <div class="tin-modal-box">
+          <div class="tin-modal-header">
+            <div>
+              <h3>复古铁皮茶签盒</h3>
+              <p id="tinStatsText">已收藏 0 枚安静时光书签</p>
+            </div>
+            <button type="button" id="btnCloseTin" class="tin-close-btn" aria-label="合上铁皮盒">合上盖子 ✕</button>
+          </div>
+          <div id="tinCardsGrid" class="tin-cards-grid"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="audio-engine.js"></script>
+  <script src="scene-canvas.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
